@@ -5,13 +5,37 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns:
+          - "*"
+
   - package-ecosystem: docker
     directory: /relay
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+
+  # The compose file and the Easypanel files pin the same images, so a bump here
+  # keeps CI red until easypanel/make-schema.mjs and the catalog follow it.
   - package-ecosystem: docker-compose
     directory: /
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # A major version is a deliberate upgrade, never an automatic bump: a
+      # database major needs a dump and restore of its volume.
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
+    groups:
+      # Each pair must run the same version.
+      n8n:
+        patterns:
+          - "docker.n8n.io/n8nio/n8n"
+          - "n8nio/runners"
+      typebot:
+        patterns:
+          - "baptistearno/typebot-builder"
+          - "baptistearno/typebot-viewer"
