@@ -1,0 +1,51 @@
+name: Bug report
+description: The stack does not work as its README describes.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never paste a ZapClaw API key (`zc_live_`), a webhook signing secret, your `.env` file or a real contact's phone number or message text. Replace them with placeholders before you submit.
+
+        A problem with your ZapClaw account, plan, numbers or messages goes to support in the dashboard instead: https://app.zapclaw.app/support/new
+  - type: dropdown
+    id: component
+    attributes:
+      label: Which part
+      options:
+        - Compose file
+        - Typebot relay
+        - Easypanel import or template
+        - Chatwoot wiring
+        - n8n wiring
+        - Documentation
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Release or commit of this repository
+      description: The tag you cloned, or the output of `git rev-parse --short HEAD`.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Where it runs
+      description: Docker and Compose versions and the operating system, or the Easypanel version.
+      placeholder: Docker 29, Compose 5, Ubuntu 24.04
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: The step of the README you were on, what you expected and what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Optional. The output of `docker compose logs <service>` for the service involved. Remove keys, secrets and personal data first.
+      render: text

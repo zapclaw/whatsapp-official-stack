@@ -1,0 +1,70 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node 22
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Render the Compose file with generated secrets
+        run: |
+          cp .env.example .env
+          sh scripts/init-env.sh
+          docker compose config --quiet
+          docker compose --profile typebot-relay config --quiet
+
+      - name: Static checks of the stack and the Easypanel import
+        run: node test/check-stack.mjs
+
+      - name: Every file pins the same relay image version
+        run: node .github/scripts/check-release.mjs --consistency
+
+      - name: Easypanel import is valid JSON
+        run: node easypanel/make-schema.mjs | node -e "JSON.parse(require('node:fs').readFileSync(0, 'utf8'))"
+
+      - name: No em or en dashes in the repository
+        run: |
+          if grep -rIl --exclude-dir=.git -e "$(printf '\342\200\224')" -e "$(printf '\342\200\223')" . ; then
+            echo "Remove the dashes listed above." >&2
+            exit 1
+          fi
+
+  relay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node 22
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Build the relay image
+        run: docker build --tag ghcr.io/zapclaw/typebot-relay:1.0.0 relay
+
+      - name: Relay end to end test with a fake ZapClaw and a fake Typebot
+        run: node test/e2e-relay.mjs

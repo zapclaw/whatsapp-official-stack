@@ -1,0 +1,126 @@
+{
+  "version": "6",
+  "id": "stacktest0000000000000001",
+  "name": "Stack test bot",
+  "icon": null,
+  "folderId": null,
+  "selectedThemeTemplateId": null,
+  "publicId": null,
+  "customDomain": null,
+  "resultsTablePreferences": null,
+  "isArchived": false,
+  "isClosed": false,
+  "whatsAppCredentialsId": null,
+  "riskLevel": null,
+  "createdAt": "2026-12-08T17:30:00.000Z",
+  "updatedAt": "2026-12-08T17:30:00.000Z",
+  "workspaceId": "stacktestworkspace000001",
+  "events": [
+    {
+      "id": "stacktestevstart000000001",
+      "type": "start",
+      "graphCoordinates": { "x": 0, "y": 0 },
+      "outgoingEdgeId": "stacktestedgestart0000001"
+    }
+  ],
+  "groups": [
+    {
+      "id": "stacktestgrouphello000001",
+      "title": "Hello",
+      "graphCoordinates": { "x": 320, "y": 0 },
+      "blocks": [
+        {
+          "id": "stacktestblockhello000001",
+          "type": "text",
+          "content": {
+            "richText": [
+              {
+                "type": "p",
+                "children": [{ "text": "Hi, {{name}}! This is the stack's test bot, running on Typebot." }]
+              }
+            ]
+          }
+        },
+        {
+          "id": "stacktestblockchoice00001",
+          "type": "choice input",
+          "items": [
+            {
+              "id": "stacktestitemhours0000001",
+              "content": "Opening hours",
+              "outgoingEdgeId": "stacktestedgehours0000001"
+            },
+            {
+              "id": "stacktestitemhuman0000001",
+              "content": "Talk to a person",
+              "outgoingEdgeId": "stacktestedgehuman0000001"
+            }
+          ],
+          "options": { "variableId": "stacktestvarchoice0000001" }
+        }
+      ]
+    },
+    {
+      "id": "stacktestgrouphours000001",
+      "title": "Hours",
+      "graphCoordinates": { "x": 760, "y": -120 },
+      "blocks": [
+        {
+          "id": "stacktestblockhours000001",
+          "type": "text",
+          "content": {
+            "richText": [
+              {
+                "type": "p",
+                "children": [{ "text": "We answer Monday to Friday, 9 am to 6 pm. Send any message to start again." }]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "stacktestgrouphuman000001",
+      "title": "Human",
+      "graphCoordinates": { "x": 760, "y": 160 },
+      "blocks": [
+        {
+          "id": "stacktestblockhuman000001",
+          "type": "text",
+          "content": {
+            "richText": [
+              {
+                "type": "p",
+                "children": [{ "text": "Sure, {{name}}. A person will continue this conversation here." }]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "stacktestedgestart0000001",
+      "from": { "eventId": "stacktestevstart000000001" },
+      "to": { "groupId": "stacktestgrouphello000001" }
+    },
+    {
+      "id": "stacktestedgehours0000001",
+      "from": { "blockId": "stacktestblockchoice00001", "itemId": "stacktestitemhours0000001" },
+      "to": { "groupId": "stacktestgrouphours000001" }
+    },
+    {
+      "id": "stacktestedgehuman0000001",
+      "from": { "blockId": "stacktestblockchoice00001", "itemId": "stacktestitemhuman0000001" },
+      "to": { "groupId": "stacktestgrouphuman000001" }
+    }
+  ],
+  "variables": [
+    { "id": "stacktestvarname000000001", "name": "name" },
+    { "id": "stacktestvarphone00000001", "name": "phone" },
+    { "id": "stacktestvarchoice0000001", "name": "choice" }
+  ],
+  "theme": {},
+  "settings": {}
+}

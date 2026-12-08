@@ -1,0 +1,16 @@
+name: Feature request
+description: Something the stack should do or document.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you want to do
+      description: The WhatsApp task or setup you are after, and what stops you today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How you picture it
+      description: Optional. A service, a variable or an example.

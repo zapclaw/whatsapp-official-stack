@@ -1,0 +1,5 @@
+.env
+extra/*.env
+!extra/*.env.example
+node_modules
+*.log

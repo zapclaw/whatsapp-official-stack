@@ -1,0 +1,327 @@
+# Chatwoot, n8n and Typebot on WhatsApp's official Cloud API, through ZapClaw.
+#
+# Start with: cp .env.example .env, fill it (sh scripts/init-env.sh generates the
+# secrets), then docker compose up -d. The README has the full setup.
+#
+# Every image is pinned to a version tag. Change a tag on purpose, never by
+# pulling "latest": each product migrates its database when it starts.
+#
+# Host ports are bound to BIND_ADDRESS (127.0.0.1 by default), so nothing is
+# reachable from the internet until your reverse proxy (Caddy, Traefik, Nginx or
+# the proxy of Easypanel) forwards a public HTTPS hostname to it.
+#
+# Optional settings that must not be passed empty (mail, OAuth login, S3) go in
+# the files of extra/, which are read only when they exist.
+
+name: whatsapp-official-stack
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
+x-chatwoot-env: &chatwoot-env
+  RAILS_ENV: production
+  NODE_ENV: production
+  INSTALLATION_ENV: docker
+  RAILS_LOG_TO_STDOUT: 'true'
+  SECRET_KEY_BASE: ${CHATWOOT_SECRET_KEY_BASE:?Set CHATWOOT_SECRET_KEY_BASE in .env}
+  FRONTEND_URL: ${PUBLIC_SCHEME:-https}://${CHATWOOT_HOST:?Set CHATWOOT_HOST in .env}
+  FORCE_SSL: ${CHATWOOT_FORCE_SSL:-false}
+  ENABLE_ACCOUNT_SIGNUP: ${CHATWOOT_ENABLE_ACCOUNT_SIGNUP:-false}
+  POSTGRES_HOST: chatwoot-db
+  POSTGRES_DATABASE: chatwoot
+  POSTGRES_USERNAME: chatwoot
+  POSTGRES_PASSWORD: ${CHATWOOT_POSTGRES_PASSWORD:?Set CHATWOOT_POSTGRES_PASSWORD in .env}
+  REDIS_URL: redis://chatwoot-redis:6379
+  REDIS_PASSWORD: ${CHATWOOT_REDIS_PASSWORD:?Set CHATWOOT_REDIS_PASSWORD in .env}
+  # The ZapClaw part. Needed on the web service AND on Sidekiq: replies are sent
+  # by the worker, so a worker without it keeps calling graph.facebook.com.
+  WHATSAPP_CLOUD_BASE_URL: ${WHATSAPP_CLOUD_BASE_URL:-https://api.zapclaw.app}
+
+x-typebot-env: &typebot-env
+  DATABASE_URL: postgresql://typebot:${TYPEBOT_POSTGRES_PASSWORD:?Set TYPEBOT_POSTGRES_PASSWORD in .env}@typebot-db:5432/typebot
+  ENCRYPTION_SECRET: ${TYPEBOT_ENCRYPTION_SECRET:?Set TYPEBOT_ENCRYPTION_SECRET in .env}
+  NEXTAUTH_URL: ${PUBLIC_SCHEME:-https}://${TYPEBOT_BUILDER_HOST:?Set TYPEBOT_BUILDER_HOST in .env}
+  NEXT_PUBLIC_VIEWER_URL: ${PUBLIC_SCHEME:-https}://${TYPEBOT_VIEWER_HOST:?Set TYPEBOT_VIEWER_HOST in .env}
+  ADMIN_EMAIL: ${TYPEBOT_ADMIN_EMAIL:?Set TYPEBOT_ADMIN_EMAIL in .env}
+  DISABLE_SIGNUP: ${TYPEBOT_DISABLE_SIGNUP:-false}
+  REDIS_URL: redis://typebot-redis:6379
+  # Docker sets HOSTNAME to the container id, and Next.js would listen on that
+  # address only. 0.0.0.0 also answers the health check and the published port.
+  HOSTNAME: 0.0.0.0
+
+services:
+  # ------------------------------------------------------------------ Chatwoot
+  chatwoot-db:
+    image: pgvector/pgvector:0.8.7-pg16
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_DB: chatwoot
+      POSTGRES_USER: chatwoot
+      POSTGRES_PASSWORD: ${CHATWOOT_POSTGRES_PASSWORD:?Set CHATWOOT_POSTGRES_PASSWORD in .env}
+    volumes:
+      - chatwoot-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U chatwoot -d chatwoot']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  chatwoot-redis:
+    image: redis:7.4.12-alpine
+    restart: unless-stopped
+    logging: *logging
+    command: ['sh', '-c', 'exec redis-server --requirepass "$$REDIS_PASSWORD" --save 60 1 --loglevel warning']
+    environment:
+      REDIS_PASSWORD: ${CHATWOOT_REDIS_PASSWORD:?Set CHATWOOT_REDIS_PASSWORD in .env}
+    volumes:
+      - chatwoot-redis-data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Runs once per start: creates or migrates the database, and does nothing when
+  # it is already current.
+  chatwoot-prepare:
+    image: chatwoot/chatwoot:v4.20.3
+    restart: 'no'
+    logging: *logging
+    command: ['bundle', 'exec', 'rails', 'db:chatwoot_prepare']
+    environment: *chatwoot-env
+    env_file:
+      - path: ./extra/chatwoot.env
+        required: false
+    volumes:
+      - chatwoot-storage:/app/storage
+    depends_on:
+      chatwoot-db:
+        condition: service_healthy
+      chatwoot-redis:
+        condition: service_healthy
+
+  chatwoot-web:
+    image: chatwoot/chatwoot:v4.20.3
+    restart: unless-stopped
+    logging: *logging
+    entrypoint: docker/entrypoints/rails.sh
+    command: ['bundle', 'exec', 'rails', 's', '-p', '3000', '-b', '0.0.0.0']
+    environment: *chatwoot-env
+    env_file:
+      - path: ./extra/chatwoot.env
+        required: false
+    ports:
+      - '${BIND_ADDRESS:-127.0.0.1}:${CHATWOOT_PORT:-3000}:3000'
+    volumes:
+      - chatwoot-storage:/app/storage
+    depends_on:
+      chatwoot-prepare:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3000/api > /dev/null']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+
+  chatwoot-sidekiq:
+    image: chatwoot/chatwoot:v4.20.3
+    restart: unless-stopped
+    logging: *logging
+    command: ['bundle', 'exec', 'sidekiq', '-C', 'config/sidekiq.yml']
+    environment: *chatwoot-env
+    env_file:
+      - path: ./extra/chatwoot.env
+        required: false
+    volumes:
+      - chatwoot-storage:/app/storage
+    depends_on:
+      chatwoot-prepare:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ['CMD-SHELL', 'pgrep -f sidekiq > /dev/null']
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  # ---------------------------------------------------------------------- n8n
+  # Its own PostgreSQL: n8n's documentation recommends it over the built-in
+  # SQLite for an instance that runs around the clock, and it keeps each
+  # product's data apart for backups and upgrades.
+  n8n-db:
+    image: postgres:16.16-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_DB: n8n
+      POSTGRES_USER: n8n
+      POSTGRES_PASSWORD: ${N8N_POSTGRES_PASSWORD:?Set N8N_POSTGRES_PASSWORD in .env}
+    volumes:
+      - n8n-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U n8n -d n8n']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:3.4.3
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: n8n-db
+      DB_POSTGRESDB_PORT: '5432'
+      DB_POSTGRESDB_DATABASE: n8n
+      DB_POSTGRESDB_USER: n8n
+      DB_POSTGRESDB_PASSWORD: ${N8N_POSTGRES_PASSWORD:?Set N8N_POSTGRES_PASSWORD in .env}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY in .env}
+      N8N_HOST: ${N8N_HOST:?Set N8N_HOST in .env}
+      N8N_PROTOCOL: ${PUBLIC_SCHEME:-https}
+      N8N_EDITOR_BASE_URL: ${PUBLIC_SCHEME:-https}://${N8N_HOST}
+      N8N_WEBHOOK_URL: ${PUBLIC_SCHEME:-https}://${N8N_HOST}/
+      N8N_PROXY_HOPS: '1'
+      N8N_RUNNERS_MODE: external
+      N8N_RUNNERS_AUTH_TOKEN: ${N8N_RUNNERS_AUTH_TOKEN:?Set N8N_RUNNERS_AUTH_TOKEN in .env}
+      N8N_RUNNERS_BROKER_LISTEN_ADDRESS: 0.0.0.0
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: 'true'
+      N8N_DIAGNOSTICS_ENABLED: ${N8N_DIAGNOSTICS_ENABLED:-false}
+      N8N_UNVERIFIED_PACKAGES_ENABLED: ${N8N_UNVERIFIED_PACKAGES_ENABLED:-true}
+      GENERIC_TIMEZONE: ${TZ:-UTC}
+      TZ: ${TZ:-UTC}
+    env_file:
+      - path: ./extra/n8n.env
+        required: false
+    ports:
+      - '${BIND_ADDRESS:-127.0.0.1}:${N8N_PORT:-5678}:5678'
+    volumes:
+      - n8n-data:/home/node/.n8n
+    depends_on:
+      n8n-db:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:5678/healthz > /dev/null']
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  # Runs the Code nodes in a separate container, the mode n8n recommends for
+  # production (internal mode is deprecated).
+  n8n-runner:
+    image: n8nio/runners:3.4.3
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      N8N_RUNNERS_AUTH_TOKEN: ${N8N_RUNNERS_AUTH_TOKEN:?Set N8N_RUNNERS_AUTH_TOKEN in .env}
+      N8N_RUNNERS_TASK_BROKER_URI: http://n8n:5679
+    depends_on:
+      - n8n
+
+  # ------------------------------------------------------------------ Typebot
+  typebot-db:
+    image: postgres:16.16-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_DB: typebot
+      POSTGRES_USER: typebot
+      POSTGRES_PASSWORD: ${TYPEBOT_POSTGRES_PASSWORD:?Set TYPEBOT_POSTGRES_PASSWORD in .env}
+    volumes:
+      - typebot-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U typebot -d typebot']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  typebot-redis:
+    image: redis:7.4.12-alpine
+    restart: unless-stopped
+    logging: *logging
+    command: ['redis-server', '--save', '60', '1', '--loglevel', 'warning']
+    volumes:
+      - typebot-redis-data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli ping | grep -q PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # The builder runs the database migrations when it starts.
+  typebot-builder:
+    image: baptistearno/typebot-builder:3.19.1
+    restart: unless-stopped
+    logging: *logging
+    environment: *typebot-env
+    env_file:
+      - path: ./extra/typebot.env
+        required: false
+    ports:
+      - '${BIND_ADDRESS:-127.0.0.1}:${TYPEBOT_BUILDER_PORT:-8080}:3000'
+    depends_on:
+      typebot-db:
+        condition: service_healthy
+      typebot-redis:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/',{redirect:'manual'}).then(r=>process.exit(r.status<500?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+
+  typebot-viewer:
+    image: baptistearno/typebot-viewer:3.19.1
+    restart: unless-stopped
+    logging: *logging
+    environment: *typebot-env
+    env_file:
+      - path: ./extra/typebot.env
+        required: false
+    ports:
+      - '${BIND_ADDRESS:-127.0.0.1}:${TYPEBOT_VIEWER_PORT:-8081}:3000'
+    depends_on:
+      typebot-builder:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/',{redirect:'manual'}).then(r=>process.exit(r.status<500?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # --------------------------------------------------------- Typebot relay
+  # Off until you ask for it: it needs the three values of the Typebot step of
+  # the README. Start it with: docker compose --profile typebot-relay up -d
+  typebot-relay:
+    profiles: ['typebot-relay']
+    image: ghcr.io/zapclaw/typebot-relay:1.0.0
+    build: ./relay
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      ZAPCLAW_API_KEY: ${ZAPCLAW_API_KEY:-}
+      ZAPCLAW_SECRET: ${ZAPCLAW_WEBHOOK_SECRET:-}
+      TYPEBOT_PUBLIC_ID: ${TYPEBOT_PUBLIC_ID:-}
+      TYPEBOT_API: ${TYPEBOT_API:-http://typebot-viewer:3000/api}
+      PORT: '8787'
+    ports:
+      - '${BIND_ADDRESS:-127.0.0.1}:${RELAY_PORT:-8787}:8787'
+    depends_on:
+      typebot-viewer:
+        condition: service_healthy
+
+volumes:
+  chatwoot-db-data:
+  chatwoot-redis-data:
+  chatwoot-storage:
+  n8n-data:
+  n8n-db-data:
+  typebot-db-data:
+  typebot-redis-data:
