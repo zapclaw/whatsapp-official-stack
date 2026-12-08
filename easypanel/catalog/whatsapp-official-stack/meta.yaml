@@ -12,11 +12,11 @@ instructions:
   create the Chatwoot inbox, point ZapClaw's Chatwoot destination at the
   Chatwoot address, and set ZapClaw's native webhook to the n8n webhook URL. The
   relay service stays idle until you fill ZAPCLAW_API_KEY, ZAPCLAW_SECRET and
-  TYPEBOT_PUBLIC_ID in its environment and deploy it. Typebot has no password and
-  signs in by email: add SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD and
-  NEXT_PUBLIC_SMTP_FROM to both Typebot services and deploy them again."
+  TYPEBOT_PUBLIC_ID in its environment and deploy it. Typebot has no password
+  and signs in by email: add SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD
+  and NEXT_PUBLIC_SMTP_FROM to both Typebot services and deploy them again."
 changeLog:
-  - date: 2026-12-03
+  - date: 2026-12-08
     description: first release
 links:
   - label: Website
