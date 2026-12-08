@@ -71,7 +71,7 @@ services:
       retries: 10
 
   chatwoot-redis:
-    image: redis:7.4.12-alpine
+    image: redis:8.12.1-alpine
     restart: unless-stopped
     logging: *logging
     command: ['sh', '-c', 'exec redis-server --requirepass "$$REDIS_PASSWORD" --save 60 1 --loglevel warning']
@@ -241,7 +241,7 @@ services:
       retries: 10
 
   typebot-redis:
-    image: redis:7.4.12-alpine
+    image: redis:8.12.1-alpine
     restart: unless-stopped
     logging: *logging
     command: ['redis-server', '--save', '60', '1', '--loglevel', 'warning']
