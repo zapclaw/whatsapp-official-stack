@@ -32,6 +32,8 @@ jobs:
           sh scripts/init-env.sh
           docker compose config --quiet
           docker compose --profile typebot-relay config --quiet
+          # The static checks refuse a .env in the folder, so the generated one goes.
+          rm .env
 
       - name: Static checks of the stack and the Easypanel import
         run: node test/check-stack.mjs
