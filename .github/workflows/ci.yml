@@ -66,7 +66,7 @@ jobs:
           node-version: 22
 
       - name: Build the relay image
-        run: docker build --tag ghcr.io/zapclaw/typebot-relay:1.0.0 relay
+        run: docker build --tag ghcr.io/zapclaw/typebot-relay:1.0.1 relay
 
       - name: Relay end to end test with a fake ZapClaw and a fake Typebot
         run: node test/e2e-relay.mjs

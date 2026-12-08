@@ -1,6 +1,6 @@
 // End to end check of the relay image with a fake ZapClaw and a fake Typebot Chat API.
 //
-//   docker build -t ghcr.io/zapclaw/typebot-relay:1.0.0 relay
+//   docker build -t ghcr.io/zapclaw/typebot-relay:1.0.1 relay
 //   node test/e2e-relay.mjs
 //
 // Needs Node.js 20 or newer and Docker. Nothing leaves the machine: the relay
@@ -13,7 +13,7 @@ import { dirname, join } from 'node:path';
 import assert from 'node:assert/strict';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const image = process.env.RELAY_IMAGE || 'ghcr.io/zapclaw/typebot-relay:1.0.0';
+const image = process.env.RELAY_IMAGE || 'ghcr.io/zapclaw/typebot-relay:1.0.1';
 const name = `relay-e2e-${randomBytes(3).toString('hex')}`;
 const secret = `test-secret-${randomBytes(8).toString('hex')}`;
 const apiKey = 'zc_live_fake_key_for_tests';

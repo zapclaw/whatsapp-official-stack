@@ -2,6 +2,12 @@
 
 All notable changes to this repository are listed here. The format follows Keep a Changelog and the project follows semantic versioning.
 
+## 1.0.1 (2026-12-08)
+
+- Relay image 1.0.1: the same relay code on the current `node:26-alpine` base image, which carries its security fixes. Every file now pins `ghcr.io/zapclaw/typebot-relay:1.0.1`, the first version the release workflow builds, for linux/amd64 and linux/arm64.
+- CI removes the Compose `.env` it generates before the static checks, which refuse one.
+- Dependabot leaves major image versions out (a database major needs a dump and restore) and moves paired images together: n8n with its runner, the Typebot builder with its viewer.
+
 ## 1.0.0 (2026-12-08)
 
 First release.

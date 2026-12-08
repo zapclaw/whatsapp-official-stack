@@ -77,7 +77,7 @@ schema:
     relayImage:
       type: string
       title: Typebot Relay Image
-      default: ghcr.io/zapclaw/typebot-relay:1.0.0
+      default: ghcr.io/zapclaw/typebot-relay:1.0.1
     typebotAdminEmail:
       type: string
       title: Typebot Admin Email

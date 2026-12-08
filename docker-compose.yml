@@ -301,7 +301,7 @@ services:
   # the README. Start it with: docker compose --profile typebot-relay up -d
   typebot-relay:
     profiles: ['typebot-relay']
-    image: ghcr.io/zapclaw/typebot-relay:1.0.0
+    image: ghcr.io/zapclaw/typebot-relay:1.0.1
     build: ./relay
     restart: unless-stopped
     logging: *logging

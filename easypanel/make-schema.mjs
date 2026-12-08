@@ -23,7 +23,7 @@ export const IMAGES = {
   n8nRunner: 'n8nio/runners:3.4.3',
   typebotBuilder: 'baptistearno/typebot-builder:3.19.1',
   typebotViewer: 'baptistearno/typebot-viewer:3.19.1',
-  relay: 'ghcr.io/zapclaw/typebot-relay:1.0.0',
+  relay: 'ghcr.io/zapclaw/typebot-relay:1.0.1',
 };
 
 const hex = (bytes) => randomBytes(bytes).toString('hex');

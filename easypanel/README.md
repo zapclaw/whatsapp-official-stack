@@ -28,7 +28,7 @@ The import path in Easypanel 2.38: open the project, then *Templates, Custom, Cr
 5. Follow steps 2 to 5 of the [README](../README.md), using the hostnames Easypanel gave each service. One ZapClaw API key can serve every tool of the stack; if your plan limits active keys, use one key for all. If you add a custom domain to a service (it needs an Easypanel license), change the address variables that mention the old one: `FRONTEND_URL` of Chatwoot and its Sidekiq, `N8N_WEBHOOK_URL`, `N8N_EDITOR_BASE_URL` and `N8N_HOST` of n8n, `NEXTAUTH_URL` and `NEXT_PUBLIC_VIEWER_URL` of both Typebot services.
 6. The relay stays idle until you fill `ZAPCLAW_API_KEY`, `ZAPCLAW_SECRET` (the native webhook's signing secret) and `TYPEBOT_PUBLIC_ID` in its environment and deploy it. To get the ID, import `extra/typebot-example-bot.json` in Typebot (*Create a typebot*, *Import a file*), publish it and copy the ID from the *Share* tab.
 
-The relay image `ghcr.io/zapclaw/typebot-relay:1.0.0` is published and public (linux/amd64 and linux/arm64), so Easypanel pulls it.
+The relay image `ghcr.io/zapclaw/typebot-relay:1.0.1` is published and public (linux/amd64 and linux/arm64), so Easypanel pulls it.
 
 ## The catalog template
 
@@ -43,7 +43,7 @@ The catalog's checklist also asks for a screenshot of real content: `assets/scre
 
 ## Testing in a real Easypanel
 
-Tested on Easypanel 2.38.1 on 2026-12-08 (twelve services, the app services deployed). The same day, with ZapClaw, a Chatwoot inbox, an n8n flow with the ZapClaw node and a Typebot bot through the relay each received a real WhatsApp message and answered it. The relay image `ghcr.io/zapclaw/typebot-relay:1.0.0` is published and public. To repeat the test you need:
+Tested on Easypanel 2.38.1 on 2026-12-08 (twelve services, the app services deployed). The same day, with ZapClaw, a Chatwoot inbox, an n8n flow with the ZapClaw node and a Typebot bot through the relay each received a real WhatsApp message and answered it. The relay image `ghcr.io/zapclaw/typebot-relay:1.0.1` is published and public. To repeat the test you need:
 
 - An Easypanel server. Its free default domain gives HTTPS and a hostname per service, with no DNS.
 - A ZapClaw account with a connected number, to run steps 2 to 5 of the README for real.

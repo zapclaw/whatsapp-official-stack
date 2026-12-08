@@ -29,7 +29,7 @@ Un proyecto de Docker Compose que ejecuta **Chatwoot** (bandeja compartida), **n
 | `n8n`, `n8n-runner`, `n8n-db` | n8n, el ejecutor de los nodos Code y su propio PostgreSQL | `docker.n8n.io/n8nio/n8n:3.4.3`, `n8nio/runners:3.4.3`, `postgres:16.16-alpine` |
 | `typebot-builder`, `typebot-viewer` | El editor de Typebot y la app donde las personas hablan con tus bots | `baptistearno/typebot-builder:3.19.1`, `baptistearno/typebot-viewer:3.19.1` |
 | `typebot-db`, `typebot-redis` | PostgreSQL, Redis | `postgres:16.16-alpine`, `redis:7.4.12-alpine` |
-| `typebot-relay` (opcional) | Une el webhook de ZapClaw con la API de chat de Typebot ([el código](relay/relay.mjs)) | `ghcr.io/zapclaw/typebot-relay:1.0.0` |
+| `typebot-relay` (opcional) | Une el webhook de ZapClaw con la API de chat de Typebot ([el código](relay/relay.mjs)) | `ghcr.io/zapclaw/typebot-relay:1.0.1` |
 
 Cada imagen está fijada a una etiqueta de versión, cada volumen tiene nombre y nada se publica en internet: los servicios web escuchan en `127.0.0.1` y tu proxy inverso pone el HTTPS delante.
 
@@ -174,7 +174,7 @@ Imprime el código de 6 dígitos; escríbelo en la página de inicio de sesión 
    - `ZAPCLAW_WEBHOOK_SECRET`: el secreto de firma del webhook **nativo**.
    - `TYPEBOT_PUBLIC_ID`: el ID público del paso 2.
    - `TYPEBOT_API` se queda en su valor por defecto, `http://typebot-viewer:3000/api`, que llega al viewer de este stack por la red de Docker. Para un Typebot en otro lugar, usa la dirección de su viewer seguida de `/api`.
-4. Inicia el relay: `docker compose --profile typebot-relay up -d`. La imagen `ghcr.io/zapclaw/typebot-relay:1.0.0` está publicada y es pública (linux/amd64 y linux/arm64); su código está en [`relay/`](relay/).
+4. Inicia el relay: `docker compose --profile typebot-relay up -d`. La imagen `ghcr.io/zapclaw/typebot-relay:1.0.1` está publicada y es pública (linux/amd64 y linux/arm64); su código está en [`relay/`](relay/).
 5. Dale al relay un nombre de host HTTPS público con tu proxy (puerto `8787`) y pega esa dirección en **Webhook**, sección nativa, de ZapClaw. Esto sustituye a n8n como consumidor nativo; mira [Qué recibe cada servicio](#qué-recibe-cada-servicio) para usar los dos.
 6. Pulsa **Enviar evento de prueba** (el relay responde 200 y no inicia nada) y escribe a tu número desde otro teléfono: el bot responde.
 
@@ -236,7 +236,7 @@ En Easypanel, abre el proyecto, luego *Templates, Custom, Create from Schema* (e
 
 ```sh
 node test/check-stack.mjs                                  # renderiza el compose y revisa versiones fijas, puertos, health checks y variables
-docker build -t ghcr.io/zapclaw/typebot-relay:1.0.0 relay
+docker build -t ghcr.io/zapclaw/typebot-relay:1.0.1 relay
 node test/e2e-relay.mjs                                    # entra un webhook firmado, la respuesta llega a un ZapClaw falso, con un Typebot falso
 ```
 
