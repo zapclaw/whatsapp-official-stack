@@ -39,7 +39,7 @@ The relay image `ghcr.io/zapclaw/typebot-relay:1.0.1` is published and public (l
 - The output of `generate()` with the default inputs parses with the repository's own `templateSchema` (12 services, unique names, no `latest` tag).
 - `prettier --check` passes for `index.ts` and `meta.yaml`.
 
-The catalog's checklist also asks for a screenshot of real content: `assets/screenshot.png` comes from the Easypanel test of 2026-12-08, with Chatwoot showing a WhatsApp conversation answered by the example Typebot bot through the relay.
+The catalog no longer takes a screenshot or the `benefits`, `features` and `contributors` fields: on 2026-12-10 Easypanel's maintainer removed them from the pull request (easypanel-io/templates#1765, commit `68e8b04`) as deprecated, and this copy follows his version.
 
 ## Testing in a real Easypanel
 
@@ -50,4 +50,4 @@ Tested on Easypanel 2.38.1 on 2026-12-08 (twelve services, the app services depl
 
 What to confirm there: the import accepts the JSON, `$(PROJECT_NAME)`, `$(EASYPANEL_HOST)`, `$(PRIMARY_DOMAIN)` and `$(EASYPANEL_DOMAIN)` resolve at deploy (the editor keeps them as written; use `printenv`), Chatwoot's database is prepared and the web service answers at `/api`, the Sidekiq service shares the storage volume through the bind mount, n8n opens its editor and `/healthz`, and the Typebot builder and viewer start and the viewer answers on its own hostname. Postgres services are assumed to create a database named after the project (the catalog's n8n and Typebot templates rely on the same), which is the first thing to check if a service cannot connect.
 
-When it works, open the pull request: copy `catalog/whatsapp-official-stack` (screenshot included) into `templates/` of a fork of easypanel-io/templates, run `npm run build` and `npm run prettier` there, and open it. Acceptance of a template for a vendor's stack is up to the maintainers.
+When it works, open the pull request: copy `catalog/whatsapp-official-stack` into `templates/` of a fork of easypanel-io/templates, run `npm run build` and `npm run prettier` there, and open it. Acceptance of a template for a vendor's stack is up to the maintainers.
