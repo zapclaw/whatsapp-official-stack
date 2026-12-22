@@ -88,7 +88,7 @@ services:
   # Runs once per start: creates or migrates the database, and does nothing when
   # it is already current.
   chatwoot-prepare:
-    image: chatwoot/chatwoot:v4.20.3
+    image: chatwoot/chatwoot:v4.21.0
     restart: 'no'
     logging: *logging
     command: ['bundle', 'exec', 'rails', 'db:chatwoot_prepare']
@@ -105,7 +105,7 @@ services:
         condition: service_healthy
 
   chatwoot-web:
-    image: chatwoot/chatwoot:v4.20.3
+    image: chatwoot/chatwoot:v4.21.0
     restart: unless-stopped
     logging: *logging
     entrypoint: docker/entrypoints/rails.sh
@@ -129,7 +129,7 @@ services:
       start_period: 90s
 
   chatwoot-sidekiq:
-    image: chatwoot/chatwoot:v4.20.3
+    image: chatwoot/chatwoot:v4.21.0
     restart: unless-stopped
     logging: *logging
     command: ['bundle', 'exec', 'sidekiq', '-C', 'config/sidekiq.yml']
