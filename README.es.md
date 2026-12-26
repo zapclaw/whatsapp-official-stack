@@ -88,7 +88,7 @@ El primer arranque tarda unos minutos: Chatwoot prepara su base de datos y el bu
 
 ## 2. ZapClaw: la cuenta, el número y las claves
 
-1. **[Crea una cuenta en ZapClaw][register]** (plan gratis, sin tarjeta) y conecta tu número con Embedded Signup, desde el panel. El número sigue en la app WhatsApp Business.
+1. **[Crea una cuenta en ZapClaw][register]** (prueba gratis de 2,000 mensajes enviados y recibidos, una sola vez, sin tarjeta y sin plazo) y conecta tu número con Embedded Signup, desde el panel. El número sigue en la app WhatsApp Business.
 2. En **API Keys**, crea una clave para cada integración (Chatwoot, n8n, el relay) para poder revocar una sin afectar a las demás. La clave se muestra una sola vez: cópiala al crearla. Una sola clave también puede servir a todas las herramientas del stack, porque pertenecen a la misma cuenta; si tu plan limita las claves activas, usa una clave para todas.
 3. La página **Webhook** tiene el destino Chatwoot, el webhook nativo y el botón *Enviar evento de prueba*. Los pasos 3 a 5 completan los dos.
 
