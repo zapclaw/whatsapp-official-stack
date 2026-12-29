@@ -255,7 +255,7 @@ services:
 
   # The builder runs the database migrations when it starts.
   typebot-builder:
-    image: baptistearno/typebot-builder:3.19.1
+    image: baptistearno/typebot-builder:3.21.0
     restart: unless-stopped
     logging: *logging
     environment: *typebot-env
@@ -277,7 +277,7 @@ services:
       start_period: 90s
 
   typebot-viewer:
-    image: baptistearno/typebot-viewer:3.19.1
+    image: baptistearno/typebot-viewer:3.21.0
     restart: unless-stopped
     logging: *logging
     environment: *typebot-env
